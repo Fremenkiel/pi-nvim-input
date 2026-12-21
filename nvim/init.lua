@@ -65,8 +65,8 @@ local function replace(text, next_generation, reset_mode)
   api.nvim_buf_set_lines(buffer, 0, -1, false, lines)
   vim.bo[buffer].undolevels = undo
   if reset_mode then
-    vim.cmd('stopinsert')
     api.nvim_win_set_cursor(0, { 1, 0 })
+    vim.cmd('startinsert')
   elseif inserting then
     api.nvim_win_set_cursor(0, { #lines, #(lines[#lines] or '') })
     vim.cmd('startinsert!')
@@ -193,5 +193,6 @@ api.nvim_create_autocmd({ 'BufEnter', 'WinNew' }, {
   end,
 })
 
--- Start in normal mode, just like a standalone Neovim session.
+-- Start in insert mode, so the user can type a prompt at once.
+vim.cmd('startinsert')
 return { buffer = buffer }

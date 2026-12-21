@@ -45,7 +45,6 @@ async function until(predicate: () => boolean) {
 try {
   await until(() => editor.engine.ready);
   editor.render(120);
-  await editor.engine.input("i");
   console.log(
     "Edit milliseconds: paste/delete + snapshot + forced redraw + render. Cached-render microseconds simulate transcript updates.",
   );

@@ -47,21 +47,20 @@ async function editor(
   t.after(() => editor.dispose());
   await until(() => editor.engine.ready || failures.length > 0, "startup");
   assert.deepEqual(failures, []);
-  if (insert) {
-    editor.handleInput("i");
-    await until(() => editor.render(80).join("\n").includes("INSERT"));
-  }
+  if (!insert) editor.handleInput("\x1b");
+  const mode = insert ? "INSERT" : "NORMAL";
+  await until(() => editor.render(80).join("\n").includes(mode));
   return { editor, warnings, failures };
 }
 
-test("Pi startup draft transfer does not switch the editor into insert mode", async (t) => {
-  const { editor: e } = await editor(t, false);
+test("Pi startup draft transfer keeps the editor in insert mode", async (t) => {
+  const { editor: e } = await editor(t);
   e.setText("restored prompt");
   await until(() => e.engine.text === "restored prompt");
-  assert.equal((await e.engine.snapshot()).mode, "n");
-  await until(() => e.render(80).join("\n").includes("NORMAL"));
-  e.handleInput("i");
+  assert.equal((await e.engine.snapshot()).mode, "i");
   await until(() => e.render(80).join("\n").includes("INSERT"));
+  e.handleInput("\x1b");
+  await until(() => e.render(80).join("\n").includes("NORMAL"));
 });
 
 test("Pi adapter: synchronous replacement, native modes, newline, send, then immediate next draft", async (t) => {
@@ -82,7 +81,7 @@ test("Pi adapter: synchronous replacement, native modes, newline, send, then imm
     e.setText(""); // Pi commonly clears synchronously in its handler.
   };
   e.handleInput("\x13");
-  e.handleInput("inext draft"); // A fresh prompt is normal; replay after Pi's clear.
+  e.handleInput("next draft"); // A fresh prompt is in insert mode; replay after Pi's clear.
   await until(() => e.getText() === "next draft", "post-submit input");
   assert.deepEqual(sent, ["first\nsecond"]);
   assert.deepEqual(warnings, []);
@@ -143,7 +142,7 @@ for (const command of ["PiSend", "w"]) {
       sent.push(text);
       e.setText("");
     };
-    await e.engine.input(`first<CR>second<Esc>:${command}<CR>inext draft`);
+    await e.engine.input(`first<CR>second<Esc>:${command}<CR>next draft`);
     await e.engine.snapshot();
     assert.deepEqual(sent, ["first\nsecond"]);
     assert.equal(e.getText(), "next draft");

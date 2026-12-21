@@ -46,9 +46,9 @@ Do not load both a manually specified copy and an auto-discovered copy.
 
 ## Interaction
 
-The editor starts in **normal mode**, like Neovim. Each new prompt after sending
-also starts in normal mode. Press `i`, `a`, or another native insert command to
-begin typing. Restoring/replacing a draft preserves the current editing mode.
+The editor starts in **insert mode**, so you can type a prompt at once. Each new
+prompt after sending also starts in insert mode. Press Escape to go to normal
+mode. Restoring/replacing a draft preserves the current editing mode.
 Entering insert mode clears the visible Neovim error/message line while retaining
 `:messages` history for diagnostics. Use real Neovim editing: motions, counts,
 operators, text objects, visual selections, registers, macros, search, undo, redo,
@@ -82,7 +82,7 @@ Type Pi slash commands in **insert mode**, then send with Ctrl+S. `/` in normal
 mode is a native Neovim search. In normal-mode Neovim's `:` command line, the
 extension also provides `:PiSend`, `:PiFollowUp`, and `:PiAbort`. The exact
 interactive command `:w` is a buffer-local alias for `:PiSend`: it sends rather
-than writing a file, and the next prompt starts in normal mode. This alias does
+than writing a file, and the next prompt starts in insert mode. This alias does
 not change your regular Neovim commands or configuration.
 
 If Ctrl+S is intercepted by terminal flow control, configure another modified

@@ -8,22 +8,22 @@ async function engine(t: test.TestContext, insert = true): Promise<NvimEngine> {
   const nvim = new NvimEngine(process.cwd());
   t.after(() => nvim.close());
   await nvim.start(60, 6);
-  if (insert) await nvim.input("i");
+  if (!insert) await nvim.input("<Esc>");
   return nvim;
 }
 
-test("starts and resets to normal mode, while replacements preserve the active mode", async (t) => {
-  const nvim = await engine(t, false);
-  assert.equal((await nvim.snapshot()).mode, "n");
-  await nvim.replace("restored draft");
-  assert.equal((await nvim.snapshot()).mode, "n");
-  await nvim.input("A!");
-  await nvim.replace("replacement while inserting");
+test("starts and resets to insert mode, while replacements preserve the active mode", async (t) => {
+  const nvim = await engine(t);
   assert.equal((await nvim.snapshot()).mode, "i");
-  await nvim.submit();
+  await nvim.replace("restored draft");
+  assert.equal((await nvim.snapshot()).mode, "i");
+  await nvim.input("<Esc>");
+  await nvim.replace("replacement in normal mode");
   assert.equal((await nvim.snapshot()).mode, "n");
+  await nvim.submit();
+  assert.equal((await nvim.snapshot()).mode, "i");
   assert.equal(nvim.text, "");
-  await nvim.input("inew prompt");
+  await nvim.input("new prompt");
   assert.equal((await nvim.snapshot()).lines.join("\n"), "new prompt");
 });
 
@@ -137,7 +137,7 @@ test("resize, follow-up, direct commands, and clean process exit", async (t) => 
   await nvim.replace("follow me");
   await nvim.submit(true);
   assert.deepEqual(sent, ["follow me", true]);
-  await nvim.input("idirect<Esc>:PiSend<CR>");
+  await nvim.input("direct<Esc>:PiSend<CR>");
   await nvim.snapshot();
   assert.deepEqual(sent, ["direct", false]);
   const pid = nvim.rpc.pid!;
@@ -145,17 +145,17 @@ test("resize, follow-up, direct commands, and clean process exit", async (t) => 
   assert.throws(() => process.kill(pid, 0));
 });
 
-test(":w sends once, resets to normal, and leaves native search/other commands alone", async (t) => {
+test(":w sends once, resets to insert, and leaves native search/other commands alone", async (t) => {
   const nvim = await engine(t);
   const sent: string[] = [];
   nvim.onSubmit = (text) => {
     sent.push(text);
   };
   await nvim.input("hello<CR>world<Esc>:w<CR>");
-  assert.equal((await nvim.snapshot()).mode, "n");
+  assert.equal((await nvim.snapshot()).mode, "i");
   assert.equal(nvim.text, "");
   assert.deepEqual(sent, ["hello\nworld"]);
-  await nvim.input(":w<CR>");
+  await nvim.input("<Esc>:w<CR>");
   await nvim.snapshot();
   assert.equal(sent.length, 1); // Empty writes do not submit.
   await nvim.input("iworld<Esc>/w<CR>:let g:pi_test_word = 'w'<CR>");

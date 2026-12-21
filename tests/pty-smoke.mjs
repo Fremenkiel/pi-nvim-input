@@ -122,16 +122,16 @@ async function run(mode) {
   }
   try {
     await wait(
-      () => tty && plain().includes("NORMAL"),
-      "normal-mode inline editor startup",
+      () => tty && plain().includes("INSERT"),
+      "insert-mode inline editor startup",
     );
-    await send("iPI_NVIM_TEST one\rsecond");
+    await send("PI_NVIM_TEST one\rsecond");
     await send("\x1b");
     await send("G0cwchanged\x1b");
     await send(":w\r");
     await wait(async () => (await records()).length === 1, "multiline submit");
     assert.deepEqual(await records(), ["PI_NVIM_TEST one\nchanged"]);
-    await send("iPI_NVIM_TEST next draft\x13");
+    await send("PI_NVIM_TEST next draft\x13");
     await wait(
       async () => (await records()).length === 2,
       "editing after transcript updates",
@@ -146,22 +146,22 @@ async function run(mode) {
       "55",
     ]);
     process.kill(pid, "SIGWINCH");
-    await send("i/nvim-input disable\x13");
+    await send("/nvim-input disable\x13");
     await delay(500);
     await send("/nvim-input enable\r");
     await delay(700);
-    await send("iPI_NVIM_TEST reenabled\x13");
+    await send("PI_NVIM_TEST reenabled\x13");
     await wait(
       async () => (await records()).length === 3,
       "re-enabled inline editor",
     );
     assert.equal((await records())[2], "PI_NVIM_TEST reenabled");
-    await send("i/reload\x13");
+    await send("/reload\x13");
     await delay(1000);
-    await send("iPI_NVIM_TEST reloaded\x13");
+    await send("PI_NVIM_TEST reloaded\x13");
     await wait(async () => (await records()).length === 4, "reload lifecycle");
     assert.equal((await records())[3], "PI_NVIM_TEST reloaded");
-    await send("i/quit\x13");
+    await send("/quit\x13");
     child.stdin.end();
     await wait(() => exited, "clean exit");
     assert.equal((await exit).code, 0);
